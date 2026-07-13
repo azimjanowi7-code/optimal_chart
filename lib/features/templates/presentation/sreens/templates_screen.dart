@@ -5,7 +5,6 @@ import 'package:intl/intl.dart';
 import 'package:lottie/lottie.dart';
 import 'package:optimal_chart/core/theme/app_colors.dart';
 import 'package:optimal_chart/features/templates/models/templates.dart';
-import 'package:optimal_chart/features/templates/presentation/sreens/add_expense_screen.dart';
 import 'package:optimal_chart/features/templates/presentation/sreens/templates_edit_screen.dart';
 import 'package:optimal_chart/features/templates/provider/templates_provider.dart';
 import 'package:provider/provider.dart';
@@ -19,12 +18,13 @@ class TemplatesScreen extends StatefulWidget {
 
 class _TemplatesScreenState extends State<TemplatesScreen> {
   String addata = DateFormat('MMMM').format(DateTime.now());
-  int template = 0;
+
   @override
   Widget build(BuildContext context) {
     final templatesProvider = Provider.of<TemplatesProvider>(context);
     final card = templatesProvider.card;
     String mesta = templatesProvider.mesta;
+    final addTemplates = templatesProvider.addTemplates;
     return Scaffold(
       appBar: AppBar(
         leading: card.length <= 1 || mesta == 'janyk'
@@ -57,7 +57,11 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
               ),
               color: AppColors.card,
               child: IconButton(
-                onPressed: null,
+                onPressed: () {
+                  setState(() {
+                    addTemplates(context);
+                  });
+                },
                 icon: Icon(
                   CupertinoIcons.add,
                   color: AppColors.icon,
@@ -95,7 +99,11 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
                     backgroundColor: AppColors.primary,
                     disabledBackgroundColor: AppColors.primary,
                   ),
-                  onPressed: null,
+                  onPressed: () {
+                    setState(() {
+                      addTemplates(context);
+                    });
+                  },
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 40,
@@ -113,71 +121,55 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
                 ),
               ],
             )
-          : Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '$addata 2026',
-                    style: TextStyle(
-                      fontSize: 20.sp,
-                      fontWeight: FontWeight.w500,
+          : SingleChildScrollView(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 20,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '$addata 2026',
+                      style: TextStyle(
+                        fontSize: 20.sp,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 8.h),
-                  Text(
-                    'Spending in the current month',
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.w400,
-                      color: AppColors.textSecondary,
+                    SizedBox(height: 8.h),
+                    Text(
+                      'Spending in the current month',
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w400,
+                        color: AppColors.textSecondary,
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 20.h),
-                  if (mesta == 'ochuk')
-                    ListView.builder(
-                      shrinkWrap: true,
-                      itemCount: card.length,
-                      itemBuilder: (context, index) {
-                        final item = card[index];
-                        return GestureDetector(
-                          onTap: () {
-                            setState(() {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => TemplatesEditScreen(
-                                    aty: item.name,
-                                    money: item.money,
-                                    limit: item.limit,
-                                    addData: addata,
-                                  ),
-                                ),
-                              );
-                            });
-                          },
-                          child: TemplatesCard(
-                            image: item.image,
-                            money: item.money,
-                            name: item.name,
-                            operation: item.operation,
-                            limit: item.limit,
-                          ),
-                        );
-                      },
-                    )
-                  else
-                    Expanded(
-                      child: ReorderableListView.builder(
+                    SizedBox(height: 20.h),
+                    if (mesta == 'ochuk')
+                      ListView.builder(
+                        shrinkWrap: true,
                         itemCount: card.length,
-                        onReorder: templatesProvider.reorder,
                         itemBuilder: (context, index) {
                           final item = card[index];
-                          return Container(
-                            key: ValueKey(index),
+                          return GestureDetector(
+                            onTap: () {
+                              setState(() {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => TemplatesEditScreen(
+                                      aty: item.name,
+                                      money: item.money,
+                                      limit: item.limit,
+                                      addData: addata,
+                                    ),
+                                  ),
+                                );
+                              });
+                            },
                             child: TemplatesCard(
-                              key: ValueKey(item.key),
                               image: item.image,
                               money: item.money,
                               name: item.name,
@@ -186,9 +178,30 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
                             ),
                           );
                         },
+                      )
+                    else
+                      Expanded(
+                        child: ReorderableListView.builder(
+                          itemCount: card.length,
+                          onReorder: templatesProvider.reorder,
+                          itemBuilder: (context, index) {
+                            final item = card[index];
+                            return Container(
+                              key: ValueKey(item.key),
+                              child: TemplatesCard(
+                                key: ValueKey(item.key),
+                                image: item.image,
+                                money: item.money,
+                                name: item.name,
+                                operation: item.operation,
+                                limit: item.limit,
+                              ),
+                            );
+                          },
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
     );
@@ -197,16 +210,16 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
 
 class TemplatesCard extends StatelessWidget {
   final String name;
-  final String image;
+  final String? image;
   final int money;
-  final int operation;
+  final int? operation;
   final int? limit;
   const TemplatesCard({
     super.key,
-    required this.image,
+    this.image,
     required this.money,
     required this.name,
-    required this.operation,
+    this.operation,
     this.limit,
   });
 
@@ -222,9 +235,9 @@ class TemplatesCard extends StatelessWidget {
   Templates toTemplates() {
     return Templates(
       name: name,
-      image: image,
+      image: image!,
       money: money,
-      operation: operation,
+      operation: operation!,
       limit: limit,
     );
   }
@@ -267,7 +280,12 @@ class TemplatesCard extends StatelessWidget {
                           shape: BoxShape.circle,
                           color: AppColors.card,
                         ),
-                        child: Image.asset(image),
+                        child: image != null && image!.isNotEmpty
+                            ? Image.asset(image!)
+                            : Icon(
+                                CupertinoIcons.money_dollar,
+                                color: AppColors.icon,
+                              ),
                       ),
                     ],
                   ),
@@ -324,7 +342,7 @@ class TemplatesCard extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            '$operation',
+                            operation != null ? '$operation' : '0',
                             style: TextStyle(
                               fontSize: 14.sp,
                               fontWeight: FontWeight.w400,
@@ -347,7 +365,12 @@ class TemplatesCard extends StatelessWidget {
                       shape: BoxShape.circle,
                       color: AppColors.card,
                     ),
-                    child: Image.asset(image),
+                    child: image != null && image!.isNotEmpty
+                        ? Image.asset(image!)
+                        : Icon(
+                            CupertinoIcons.money_dollar,
+                            color: AppColors.icon,
+                          ),
                   ),
                   SizedBox(width: 10.w),
                   Text(

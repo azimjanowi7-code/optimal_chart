@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:optimal_chart/features/analytics/providers/analytics_provider.dart';
+import 'package:optimal_chart/features/goals/provider/goals_provider.dart';
 import 'package:optimal_chart/features/templates/provider/templates_provider.dart';
 import 'package:provider/provider.dart';
 
@@ -8,8 +10,12 @@ import 'core/theme/app_theme.dart';
 
 void main() {
   runApp(
-    ChangeNotifierProvider(
-      create: (context) => TemplatesProvider(),
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (context) => AnalyticsProvider()),
+        ChangeNotifierProvider(create: (context) => TemplatesProvider()),
+        ChangeNotifierProvider(create: (context) => GoalsProvider()),
+      ],
       child: const OptimalChartApp(),
     ),
   );

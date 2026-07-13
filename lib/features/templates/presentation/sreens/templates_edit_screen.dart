@@ -2,10 +2,14 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_slidable/flutter_slidable.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:lottie/lottie.dart';
 import 'package:optimal_chart/core/theme/app_colors.dart';
-import 'package:optimal_chart/features/templates/models/templates.dart';
+import 'package:optimal_chart/features/templates/models/expense_item.dart';
+import 'package:optimal_chart/features/templates/models/expense_model.dart';
 import 'package:optimal_chart/features/templates/presentation/sreens/add_expense_screen.dart';
+import 'package:optimal_chart/features/templates/presentation/sreens/templates_screen.dart';
 import 'package:optimal_chart/features/templates/provider/templates_provider.dart';
 import 'package:provider/provider.dart';
 
@@ -13,13 +17,13 @@ class TemplatesEditScreen extends StatefulWidget {
   TemplatesEditScreen({
     super.key,
     required this.aty,
-    required this.money,
+    this.money,
     this.limit,
     this.addData,
   });
   final String aty;
   final String? addData;
-  final int money;
+  final int? money;
   final int? limit;
   @override
   State<TemplatesEditScreen> createState() => _TemplatesEditScreenState();
@@ -42,22 +46,65 @@ class _TemplatesEditScreenState extends State<TemplatesEditScreen> {
   Widget build(BuildContext context) {
     final expenseCard = Provider.of<TemplatesProvider>(context);
     final kard = expenseCard.expenseCard;
+    final Map<String, List<ExpenseItem>> grouped = {};
+
+    for (int i = 0; i < kard.length; i++) {
+      final item = kard[i];
+
+      final month = DateFormat(
+        'MMMM yyyy',
+      ).format(DateFormat('dd.MM.yyyy').parse(item.kun));
+
+      grouped.putIfAbsent(month, () => []);
+
+      grouped[month]!.add(ExpenseItem(index: i, expense: item));
+    }
+    final now = DateTime.now();
+    final currentMonth = DateFormat('MMMM yyyy').format(now);
+
+    double currentMonthAmount = 0;
+
+    if (grouped.containsKey(currentMonth)) {
+      currentMonthAmount = grouped[currentMonth]!.fold(
+        0.0,
+        (sum, item) => sum + item.expense.amount,
+      );
+    }
     return Scaffold(
       appBar: AppBar(
         leading: Card(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadiusGeometry.circular(50),
           ),
-          child: IconButton(
-            onPressed: () {
-              Navigator.pop(context);
-            },
-            icon: Icon(
-              CupertinoIcons.left_chevron,
-              color: AppColors.white,
-              size: 24.sp,
-            ),
-          ),
+          child: expenseCard.add == 'ochuk'
+              ? IconButton(
+                  onPressed: () {
+                    Navigator.pop(context);
+                  },
+                  icon: Icon(
+                    CupertinoIcons.left_chevron,
+                    color: AppColors.white,
+                    size: 24.sp,
+                  ),
+                )
+              : IconButton(
+                  onPressed: () {
+                    expenseCard.card.add(
+                      TemplatesCard(
+                        money: currentMonthAmount.toInt(),
+                        name: widget.aty,
+                        limit: slidersan.toInt(),
+                      ),
+                    );
+                    expenseCard.notifyListeners();
+                    Navigator.pop(context);
+                  },
+                  icon: Icon(
+                    CupertinoIcons.left_chevron,
+                    color: AppColors.white,
+                    size: 24.sp,
+                  ),
+                ),
         ),
         title: Text(
           'Plan',
@@ -94,14 +141,24 @@ class _TemplatesEditScreenState extends State<TemplatesEditScreen> {
                 ),
               ),
               SizedBox(height: 25.h),
-              Text(
-                '${widget.addData} 2026',
-                style: TextStyle(
-                  fontSize: 20.sp,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.white,
+              if (widget.addData != null)
+                Text(
+                  '${widget.addData} 2026',
+                  style: TextStyle(
+                    fontSize: 20.sp,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.white,
+                  ),
+                )
+              else
+                Text(
+                  currentMonth,
+                  style: TextStyle(
+                    fontSize: 20.sp,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.white,
+                  ),
                 ),
-              ),
               SizedBox(height: 10.h),
               Text(
                 'Monthly limit ',
@@ -235,7 +292,7 @@ class _TemplatesEditScreenState extends State<TemplatesEditScreen> {
                 ),
               ),
               Text(
-                '\$${widget.money}',
+                '\$${currentMonthAmount.toStringAsFixed(2)}',
                 style: TextStyle(
                   fontSize: 16.sp,
                   fontWeight: FontWeight.w400,
@@ -280,22 +337,45 @@ class _TemplatesEditScreenState extends State<TemplatesEditScreen> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    '${widget.addData} 2026',
-                    style: TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 14.sp,
-                    ),
-                  ),
-                  ListView.builder(
-                    shrinkWrap: true,
-
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: kard.length,
-                    itemBuilder: (context, index) {
-                      final iten = kard[index];
-                      return CardExpense(amount: iten.amount, kun: iten.kun);
-                    },
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: grouped.entries.map((entry) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            entry.key,
+                            style: TextStyle(
+                              color: AppColors.textSecondary,
+                              fontSize: 14.sp,
+                            ),
+                          ),
+                          SizedBox(height: 8.h),
+                          ...entry.value.map((item) {
+                            return CardExpense(
+                              expense: item.expense,
+                              onDelete: () {
+                                context.read<TemplatesProvider>().removeExpense(
+                                  item.index,
+                                );
+                              },
+                              onEdit: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => AddExpenseScreen(
+                                      expenseIndex: item.index,
+                                      existingExpense: item.expense,
+                                    ),
+                                  ),
+                                );
+                              },
+                            );
+                          }),
+                          SizedBox(height: 12.h),
+                        ],
+                      );
+                    }).toList(),
                   ),
                 ],
               ),
@@ -400,39 +480,146 @@ class LimitFormatter extends TextInputFormatter {
   }
 }
 
-class CardExpense extends StatelessWidget {
-  final double amount;
-  final String kun;
-  final String? comment;
+class CardExpense extends StatefulWidget {
+  final ExpenseModel expense;
+  final VoidCallback onDelete;
+  final VoidCallback onEdit;
 
   const CardExpense({
     super.key,
-    required this.amount,
-    required this.kun,
-    this.comment,
+    required this.expense,
+    required this.onDelete,
+    required this.onEdit,
   });
 
   @override
+  State<CardExpense> createState() => _CardExpenseState();
+}
+
+class _CardExpenseState extends State<CardExpense> {
+  bool chevron = false;
+  String edit = 'ochuk';
+  @override
   Widget build(BuildContext context) {
-    return Card(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadiusGeometry.circular(24),
-      ),
-      color: AppColors.surface,
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        height: 66.h,
-        width: double.infinity,
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(24)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '\$$amount',
-              style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.w500),
+    return Slidable(
+      key: ValueKey(widget.expense.kun),
+      endActionPane: ActionPane(
+        motion: DrawerMotion(),
+        extentRatio: 0.32,
+
+        children: [
+          CustomSlidableAction(
+            onPressed: (context) {
+              edit = 'janyk';
+              widget.onEdit();
+            },
+            backgroundColor: Colors.transparent,
+            child: Container(
+              height: double.infinity,
+              width: double.infinity,
+              margin: EdgeInsets.only(right: 2),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                color: AppColors.primary,
+              ),
+              child: Icon(
+                CupertinoIcons.square_pencil,
+                size: 30,
+                color: AppColors.white,
+              ),
             ),
-            Text(kun, style: TextStyle(color: AppColors.textSecondary)),
-          ],
+          ),
+          CustomSlidableAction(
+            onPressed: (_) {
+              widget.onDelete();
+            },
+            backgroundColor: Colors.transparent,
+
+            child: Container(
+              height: double.infinity,
+              width: double.infinity,
+              margin: EdgeInsets.only(left: 2),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                color: AppColors.error,
+              ),
+              child: Icon(
+                CupertinoIcons.delete,
+                size: 30,
+                color: AppColors.white,
+              ),
+            ),
+          ),
+        ],
+      ),
+      child: Card(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadiusGeometry.circular(24),
+        ),
+        color: AppColors.surface,
+        child: Container(
+          padding: EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          width: double.infinity,
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(24)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '\$${widget.expense.amount}',
+                        style: TextStyle(
+                          fontSize: 20.sp,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      Text(
+                        widget.expense.kun,
+                        style: TextStyle(color: AppColors.textSecondary),
+                      ),
+                    ],
+                  ),
+                  Spacer(),
+                  if (widget.expense.comment != null)
+                    IconButton(
+                      onPressed: () {
+                        setState(() {
+                          chevron = !chevron;
+                        });
+                      },
+                      icon: Icon(
+                        !chevron
+                            ? CupertinoIcons.chevron_down
+                            : CupertinoIcons.chevron_up,
+                        color: AppColors.white,
+                      ),
+                    ),
+                ],
+              ),
+              if (chevron == true) SizedBox(height: 15.h),
+              if (chevron == true)
+                Text(
+                  'Comment',
+                  style: TextStyle(fontSize: 14.sp, color: AppColors.white),
+                ),
+              if (chevron == true) SizedBox(height: 7.h),
+              if (chevron == true)
+                Wrap(
+                  children: [
+                    Text(
+                      widget.expense.comment.toString(),
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
         ),
       ),
     );
