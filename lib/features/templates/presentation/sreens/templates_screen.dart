@@ -276,16 +276,14 @@ class TemplatesCard extends StatelessWidget {
                       Container(
                         width: 40,
                         height: 40,
+                        padding: EdgeInsets.all(9),
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           color: AppColors.card,
                         ),
                         child: image != null && image!.isNotEmpty
                             ? Image.asset(image!)
-                            : Icon(
-                                CupertinoIcons.money_dollar,
-                                color: AppColors.icon,
-                              ),
+                            : Image.asset('assets/images/custom.png'),
                       ),
                     ],
                   ),

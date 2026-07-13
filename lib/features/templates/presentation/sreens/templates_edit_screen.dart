@@ -96,6 +96,7 @@ class _TemplatesEditScreenState extends State<TemplatesEditScreen> {
                         limit: slidersan.toInt(),
                       ),
                     );
+                    expenseCard.add = 'ochuk';
                     expenseCard.notifyListeners();
                     Navigator.pop(context);
                   },
@@ -116,7 +117,16 @@ class _TemplatesEditScreenState extends State<TemplatesEditScreen> {
               borderRadius: BorderRadiusGeometry.circular(50),
             ),
             child: IconButton(
-              onPressed: null,
+              onPressed: () {
+                final index = expenseCard.card.indexWhere(
+                  (c) => c.name == widget.aty,
+                );
+                if (index != -1) {
+                  expenseCard.card.removeAt(index);
+                  expenseCard.notifyListeners();
+                }
+                Navigator.pop(context);
+              },
               icon: Icon(
                 CupertinoIcons.delete,
                 color: AppColors.white,

@@ -282,23 +282,8 @@ class TemplatesProvider extends ChangeNotifier {
   }
 
   void cardtar() {
-    card.add(
-      TemplatesCard(
-        image: 'assets/images/goals.png',
-        money: 340,
-        name: 'Food',
-        operation: 0,
-        limit: 300,
-      ),
-    );
-    card.add(
-      TemplatesCard(
-        image: 'assets/images/settings.png',
-        money: 0,
-        name: 'Good',
-        operation: 0,
-      ),
-    );
+    card.add(TemplatesCard(money: 340, name: 'Food', operation: 0, limit: 300));
+    card.add(TemplatesCard(money: 0, name: 'Good', operation: 0));
     notifyListeners();
   }
 
